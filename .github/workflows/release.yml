@@ -1,0 +1,21 @@
+# Runs in the PUBLIC repo, glass-of-wren-builds, not here: nightly.yml copies it there.
+# Why the detour? The key that nightly.yml has for the public repo can push files and tags, but only the
+# public repo's own jobs may make a release there. So the tag arrives, and this does the rest.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in *-*) kind=--prerelease ;; *) kind=--latest ;; esac      # v0.2-beta: not "latest"
+          gh release create "$GITHUB_REF_NAME" GlassOfWren-*.adf GlassOfWren_AGA.lha --verify-tag $kind \
+              --title "Father Patrick and the Glass of Wren ${GITHUB_REF_NAME#v}" --notes-file README.md
